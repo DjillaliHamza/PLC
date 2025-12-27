@@ -1,0 +1,71 @@
+PROGRAM PLC_PRG
+VAR
+	Sair AT %IW0: WORD;
+	Seau AT %IW1: WORD;
+
+	CLC AT %IX2.0: BOOL;
+	LVL AT %IX2.1: BOOL;
+	INC AT %IX2.2: BOOL;
+	RST AT %IX2.3: BOOL;
+
+	Hbut AT %IX2.4: BOOL;
+	Lbut AT %IX2.5 : BOOL;
+	Ibut AT %IX2.6 : BOOL;
+	Rbut AT %IX2.7 : BOOL;
+	F AT %IX2.8 : BOOL;
+	Manu AT %IX2.9 : BOOL := FALSE;
+
+	Gair AT %QW0: WORD;
+	Geau AT %QW1: WORD;
+
+	SP AT %QX2.0: BOOL;
+	FP AT %QX2.1: BOOL;
+	INCLED AT %QX2.2: BOOL;
+	M AT %QX2.3: BOOL;
+
+	Tair AT %MW2: WORD;
+	Teau AT %MW3: WORD;
+	Tref AT %MW4: WORD := 22;
+
+	MEM AT %MX1.0: BOOL;
+	PLUS AT %MX1.1: BOOL;
+	MOIN AT %MX1.2: BOOL;
+	TR AT %MX1.3: BOOL;
+END_VAR
+
+
+
+------------------------------------------------------------------------------------------------------------------------------------
+
+INCLED := INC OR LVL;
+
+IF INC OR LVL THEN
+	M := TRUE;
+ELSIF NOT(INC OR LVL) AND RST THEN
+	M:= FALSE;
+END_IF
+
+IF TR = TRUE THEN
+	Tref := 22;
+ELSIF PLUS = TRUE THEN
+	Tref := Tref + 1;
+	PLUS := FALSE;
+ELSIF MOIN = TRUE THEN
+	Tref := Tref - 1;
+	MOIN := FALSE;
+END_IF
+
+
+Tair := 30*(Sair - 185) / 5829;
+Teau := 30*(Seau - 185) / 5756;
+
+Gair := (32767 * Tair) / 30;
+Geau := (32767 * Teau) / 30;
+
+IF Manu = FALSE THEN
+	SP:=Tair >= (Teau + 5) AND Teau < Tref AND NOT(INC OR LVL OR M);
+	FP := (CLC OR SP) AND NOT(INC OR LVL OR M);
+ELSE
+	SP := F AND NOT(INC OR LVL OR M);
+	FP := (CLC OR SP) AND NOT(INC OR LVL OR M);
+END_IF
